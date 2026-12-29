@@ -91,3 +91,46 @@ GRANT SELECT ON transactions, watchlist TO fraud_worker;
 GRANT SELECT, INSERT, UPDATE ON customer_profiles, customer_recipients, customer_devices, cases TO fraud_worker;
 GRANT SELECT, INSERT ON scores, failed_payments TO fraud_worker;
 GRANT USAGE ON SEQUENCE cases_id_seq, failed_payments_id_seq TO fraud_worker;
+
+-- Phase 2: sign-in, sessions and the audit log.
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'fraud_console') THEN
+    CREATE ROLE fraud_console LOGIN PASSWORD 'console_dev';
+  END IF;
+END $$;
+
+CREATE TABLE IF NOT EXISTS users (
+  id serial PRIMARY KEY,
+  email text NOT NULL UNIQUE,
+  password_hash text NOT NULL,
+  role text NOT NULL CHECK (role IN ('analyst','supervisor','rules_manager','administrator')),
+  totp_secret text NOT NULL,
+  last_totp_step bigint NOT NULL DEFAULT 0,
+  failures integer NOT NULL DEFAULT 0,
+  locked_until timestamptz,
+  active boolean NOT NULL DEFAULT true
+);
+CREATE TABLE IF NOT EXISTS sessions (
+  token_hash text PRIMARY KEY,
+  user_id integer NOT NULL REFERENCES users,
+  verified boolean NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  last_seen_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS audit_log (
+  id bigserial PRIMARY KEY,
+  at timestamptz NOT NULL DEFAULT now(),
+  user_id integer,
+  event text NOT NULL,
+  detail jsonb NOT NULL DEFAULT '{}'
+);
+CREATE OR REPLACE FUNCTION refuse_change() RETURNS trigger LANGUAGE plpgsql AS
+$$ BEGIN RAISE EXCEPTION 'the audit log cannot be changed'; END $$;
+CREATE OR REPLACE TRIGGER audit_log_fixed BEFORE UPDATE OR DELETE OR TRUNCATE ON audit_log
+  FOR EACH STATEMENT EXECUTE FUNCTION refuse_change();
+
+GRANT USAGE ON SCHEMA public TO fraud_console;
+GRANT SELECT, UPDATE ON users TO fraud_console;
+GRANT SELECT, INSERT, UPDATE, DELETE ON sessions TO fraud_console;
+GRANT SELECT, INSERT ON audit_log TO fraud_console;
+GRANT USAGE ON SEQUENCE audit_log_id_seq TO fraud_console;

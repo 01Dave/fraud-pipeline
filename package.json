@@ -11,7 +11,9 @@
     "demo": "tsx src/sim/demo.ts",
     "migrate": "tsx scripts/migrate.ts",
     "test": "jest",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "console": "tsx src/console/server.ts",
+    "create-user": "tsx scripts/create-user.ts"
   },
   "keywords": [],
   "author": "",

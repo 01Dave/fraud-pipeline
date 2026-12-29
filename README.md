@@ -2,8 +2,8 @@
 
 Scores payments and opens cases for suspicious ones. All data is simulated.
 
-**Built so far: phase 1** (rule engine, signed ingest API, queue, scoring worker, cases, attack demo).
-Not yet built: sign-in, case handling, rule versions and approval, web console, load and crash tests.
+**Built so far: phase 1** (rule engine, signed ingest API, queue, scoring worker, cases, attack demo) and **phase 2 step 1** (sign-in, roles, sign-in audit log).
+Not yet built: case handling, rule versions and approval, web console, load and crash tests.
 Speed and catch rates have not been measured.
 
 ## Needs
@@ -27,6 +27,8 @@ npm run migrate
 npm run ingest   # terminal 1
 npm run worker   # terminal 2
 npm run demo     # terminal 3
+npm run console   # sign-in API on port 3001
+NEW_PASSWORD='at-least-12-chars' npm run create-user -- you@example.com supervisor
 npm test
 ```
 
