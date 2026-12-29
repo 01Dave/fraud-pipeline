@@ -2,6 +2,7 @@ import express, { NextFunction, Request, Response } from 'express';
 import type { Pool } from 'pg';
 import { z } from 'zod';
 import { checkPassword, delaySeconds, hashPassword, hashToken, matchStep, newToken } from '../auth/crypto';
+import { caseRoutes } from './cases';
 
 export type Role = 'analyst' | 'supervisor' | 'rules_manager' | 'administrator';
 
@@ -132,6 +133,8 @@ export function createApp(db: Pool) {
   app.get('/users', requireRole('administrator'), async (_req, res) => {
     res.json((await db.query('SELECT id, email, role, active FROM users ORDER BY id')).rows);
   });
+
+  caseRoutes(app, db, requireRole);
 
   app.use((err: Error & { status?: number }, _req: Request, res: Response, _next: NextFunction) => {
     if (err.status && err.status < 500) return res.status(err.status).json({ error: 'bad request' });

@@ -134,3 +134,19 @@ GRANT SELECT, UPDATE ON users TO fraud_console;
 GRANT SELECT, INSERT, UPDATE, DELETE ON sessions TO fraud_console;
 GRANT SELECT, INSERT ON audit_log TO fraud_console;
 GRANT USAGE ON SEQUENCE audit_log_id_seq TO fraud_console;
+
+-- Phase 2, step 2: working a case.
+ALTER TABLE cases ADD COLUMN IF NOT EXISTS owner_id integer REFERENCES users;
+CREATE TABLE IF NOT EXISTS decisions (
+  id bigserial PRIMARY KEY,
+  case_id bigint NOT NULL REFERENCES cases,
+  user_id integer NOT NULL REFERENCES users,
+  outcome text NOT NULL CHECK (outcome IN ('CONFIRMED_FRAUD','FALSE_ALARM')),
+  comment text NOT NULL,
+  decided_at timestamptz NOT NULL DEFAULT now()
+);
+GRANT SELECT ON transactions, scores TO fraud_console;
+GRANT SELECT, UPDATE ON cases TO fraud_console;
+GRANT SELECT, INSERT, UPDATE ON customer_profiles, customer_recipients, customer_devices, watchlist TO fraud_console;
+GRANT SELECT, INSERT ON decisions TO fraud_console;
+GRANT USAGE ON SEQUENCE decisions_id_seq TO fraud_console;

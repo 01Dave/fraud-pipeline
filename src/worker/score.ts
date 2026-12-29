@@ -1,6 +1,7 @@
 import type { Pool } from 'pg';
 import type Redis from 'ioredis';
 import { CASE_THRESHOLD, evaluate, Features, URGENT_THRESHOLD } from '../rules/engine';
+import { addToNormal } from '../shared/profile';
 
 const TEN_MIN = 10 * 60_000;
 
@@ -103,28 +104,7 @@ export async function scorePayment(db: Pool, redis: Redis, id: string, ruleSet: 
       ).rows[0].id;
     } else {
       // Only unflagged payments become part of what is normal. Flagged ones wait for a person.
-      const count = profile.count + 1;
-      const logAmount = Math.log(amount);
-      const delta = logAmount - profile.mean_log;
-      const meanLog = profile.mean_log + delta / count;
-      await client.query(
-        `UPDATE customer_profiles SET count=$2, mean_amount=$3, mean_log=$4, m2_log=$5,
-         max_amount=greatest(max_amount, $6) WHERE customer_code=$1`,
-        [
-          customer,
-          count,
-          profile.mean_amount + (amount - profile.mean_amount) / count,
-          meanLog,
-          profile.m2_log + delta * (logAmount - meanLog),
-          amount,
-        ],
-      );
-      await client.query(
-        `INSERT INTO customer_recipients VALUES ($1,$2,$3) ON CONFLICT (customer_code, recipient_id)
-         DO UPDATE SET first_seen_at = least(customer_recipients.first_seen_at, excluded.first_seen_at)`,
-        [customer, tx.recipient_id, at],
-      );
-      await client.query('INSERT INTO customer_devices VALUES ($1,$2) ON CONFLICT DO NOTHING', [customer, tx.device_id]);
+      await addToNormal(client, tx);
     }
 
     await client.query(

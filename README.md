@@ -2,8 +2,8 @@
 
 Scores payments and opens cases for suspicious ones. All data is simulated.
 
-**Built so far: phase 1** (rule engine, signed ingest API, queue, scoring worker, cases, attack demo) and **phase 2 step 1** (sign-in, roles, sign-in audit log).
-Not yet built: case handling, rule versions and approval, web console, load and crash tests.
+**Built so far: phase 1** (rule engine, signed ingest API, queue, scoring worker, cases, attack demo) and **phase 2 steps 1 and 2** (sign-in, roles, audit log, case list, take and decide).
+Not yet built: passing, reopening and escalating cases, rule versions and approval, web console, load and crash tests.
 Speed and catch rates have not been measured.
 
 ## Needs
